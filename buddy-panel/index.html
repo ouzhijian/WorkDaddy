@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buddy Panel 轻量版</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --panel-2:#f8f9fd; --text:#1f2733; --muted:#6b7280;
+    --line:#e5e8ef; --accent:#4f6ef7; --accent-2:#eef1ff; --danger:#e05260; --ok:#2fa36b;
+    --shadow:0 10px 40px rgba(31,39,51,.12); --radius:14px;
+  }
+  html[data-theme="dark"]{
+    --bg:#12151c; --panel:#1c212b; --panel-2:#232936; --text:#e8ecf4; --muted:#98a2b3;
+    --line:#2c3341; --accent:#7b93ff; --accent-2:#26304d; --danger:#f06a78; --ok:#4ec390;
+    --shadow:0 10px 40px rgba(0,0,0,.45);
+  }
+  html[data-theme="green"]{
+    --bg:#eef5ee; --panel:#fbfffb; --panel-2:#f1f8f1; --text:#21301f; --muted:#637562;
+    --line:#d5e6d3; --accent:#2f8f5b; --accent-2:#e3f3e8; --danger:#d9534f; --ok:#2f8f5b;
+    --shadow:0 10px 40px rgba(33,48,31,.10);
+  }
+  html[data-theme="cyber"]{
+    --bg:#0e0b1c; --panel:#1a1430; --panel-2:#231a40; --text:#ede8ff; --muted:#a99ecb;
+    --line:#372b5e; --accent:#b06bff; --accent-2:#2d2052; --danger:#ff6ba6; --ok:#49d0a0;
+    --shadow:0 10px 45px rgba(176,107,255,.18);
+  }
+  html[data-theme="glass"]{
+    --bg:#8ea9c1; --panel:rgba(255,255,255,.55); --panel-2:rgba(255,255,255,.35);
+    --text:#1b2a3a; --muted:#4a5b6e; --line:rgba(255,255,255,.6); --accent:#2f6fed;
+    --accent-2:rgba(255,255,255,.5); --danger:#d64550; --ok:#248a5c;
+    --shadow:0 12px 45px rgba(20,40,70,.25);
+  }
+  html[data-theme="glass"] body{
+    background-image:linear-gradient(135deg,#6a85b6 0%,#658cab 40%,#8d7ab8 100%);
+    background-size:cover; background-attachment:fixed;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; display:flex;
+    align-items:center; justify-content:center; padding:24px; transition:background .3s,color .3s;
+  }
+  .app{
+    width:min(940px,100%); background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden;
+    display:grid; grid-template-columns:200px 1fr; min-height:600px;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  .side{background:var(--panel-2); border-right:1px solid var(--line); padding:18px 14px; display:flex; flex-direction:column}
+  .brand{display:flex; align-items:center; gap:10px; padding:6px 8px 18px; font-weight:700; font-size:16px}
+  .brand .logo{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:16px}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav button{
+    border:0;background:transparent;color:var(--muted);text-align:left;padding:10px 12px;
+    border-radius:9px;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:10px;transition:.15s;
+  }
+  .nav button:hover{background:var(--accent-2);color:var(--text)}
+  .nav button.active{background:var(--accent);color:#fff;font-weight:600}
+  .side-foot{margin-top:auto;font-size:11px;color:var(--muted);padding:12px 8px 0;line-height:1.6}
+  .main{padding:26px 28px; overflow:auto; max-height:760px}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .head h1{margin:0;font-size:20px}
+  .head .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .view{display:none}
+  .view.active{display:block;animation:fade .25s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 6px;font-size:14px}
+  .card p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .stat b{font-size:26px;display:block;color:var(--accent)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .theme{
+    border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel-2);
+    display:flex;align-items:center;gap:10px;font-size:13px;transition:.15s;
+  }
+  .theme:hover{transform:translateY(-2px)}
+  .theme.active{border-color:var(--accent)}
+  .dot{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+  input,textarea{
+    width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);
+    border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:90px;line-height:1.6}
+  .row{display:flex;gap:8px;margin-bottom:10px}
+  .btn{
+    border:0;border-radius:9px;padding:9px 14px;cursor:pointer;font-size:13px;
+    background:var(--accent);color:#fff;font-weight:600;white-space:nowrap;transition:.15s;
+  }
+  .btn:hover{opacity:.88}
+  .btn.ghost{background:var(--accent-2);color:var(--accent)}
+  .btn.sm{padding:6px 10px;font-size:12px}
+  .btn.danger{background:transparent;color:var(--danger)}
+  .list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .item{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  }
+  .item .body{flex:1;min-width:0}
+  .item .body .t{font-size:13px;word-break:break-word;line-height:1.6;white-space:pre-wrap}
+  .item .meta{font-size:11px;color:var(--muted);margin-top:6px}
+  .item .ops{display:flex;gap:6px;flex-shrink:0}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px}
+  .todo{display:flex;align-items:center;gap:10px}
+  .todo input[type=checkbox]{width:17px;height:17px;flex-shrink:0;accent-color:var(--accent);cursor:pointer}
+  .done .t{text-decoration:line-through;color:var(--muted)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:600;margin-left:6px;vertical-align:middle}
+  .badge.pending{background:rgba(232,145,45,.16);color:#c26a10}
+  .badge.done{background:rgba(47,163,107,.16);color:var(--ok)}
+  html[data-theme="dark"] .badge.pending,html[data-theme="cyber"] .badge.pending{color:#f0a868}
+  .acct-name{font-weight:600;font-size:14px}
+  .acct-note{font-size:11px;color:var(--muted);margin-top:3px}
+  .streak{font-size:11px;color:var(--muted);margin-top:5px}
+  .hint{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:14px}
+  .pending-card{border-left:3px solid #e8912d}
+  .pending-name{font-size:13px;padding:4px 0}
+  .tag{display:inline-block;background:var(--accent-2);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;margin-left:6px;vertical-align:middle}
+  .sign-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+  .sign-card{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;transition:.15s}
+  .sign-card.pending{border-color:#e8912d}
+  .sign-card.done{opacity:.62}
+  .sign-card .nm{font-weight:600;font-size:14px;margin-bottom:4px;word-break:break-all}
+  .sign-card .note{font-size:11px;color:var(--muted);margin-bottom:10px;min-height:14px}
+  .sign-btn{width:100%;border:0;border-radius:9px;padding:10px;cursor:pointer;background:var(--accent);color:#fff;font-weight:600;font-size:13px;transition:.15s}
+  .sign-btn:hover{opacity:.85;transform:translateY(-1px)}
+  .sign-card.done .sign-btn{background:var(--ok)}
+  .streak-mini{font-size:11px;color:var(--muted);margin-top:9px}
+  .steps{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .step{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);line-height:1.7}
+  .step .n{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+  .step b{color:var(--text)}
+  .toast{
+    position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--text);color:var(--panel);padding:10px 18px;border-radius:20px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:680px){
+    .app{grid-template-columns:1fr}
+    .side{border-right:0;border-bottom:1px solid var(--line)}
+    .nav{flex-direction:row;flex-wrap:wrap}
+    .side-foot{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">B</span><span>Buddy Panel</span></div>
+    <nav class="nav">
+      <button data-view="home" class="active">◎ 概览</button>
+      <button data-view="theme">◐ 主题</button>
+      <button data-view="phrase">⌁ 快捷短语</button>
+      <button data-view="draft">✎ 草稿箱</button>
+      <button data-view="todo">☑ 待办</button>
+      <button data-view="signin">✓ 签到管理</button>
+      <button data-view="about">ⓘ 关于</button>
+    </nav>
+    <div class="side-foot">纯本地工具 · 数据仅保存在此浏览器<br>只做记账与打卡 · 不碰登录凭证</div>
+  </aside>
+
+  <main class="main">
+    <div class="head">
+      <div><h1 id="viewTitle">概览</h1><div class="sub" id="viewSub">你的本地轻量工作台</div></div>
+    </div>
+
+    <section class="view active" id="view-home">
+      <div class="grid">
+        <div class="stat"><b id="statPhrase">0</b><span>快捷短语</span></div>
+        <div class="stat"><b id="statDraft">0</b><span>暂存草稿</span></div>
+        <div class="stat"><b id="statTodo">0</b><span>待办事项</span></div>
+        <div class="stat"><b id="statSignin">0</b><span>今日待签账号</span></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>简介</h3>
+        <p>这是一个借鉴 WorkDaddy 多标签面板与主题系统理念的小工具，用于日常短语、草稿、待办和账号签到的本地记录。<br><br>
+        所有内容保存在浏览器本地存储中，不联网、不上传、不读取任何账号信息。签到功能只是「提醒 + 打卡记录」，实际签到需你在 WorkBuddy 客户端手动完成。</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-theme">
+      <div class="card">
+        <h3>界面主题</h3>
+        <p>选择一个你喜欢的配色，设置会自动保存。</p>
+      </div>
+      <div class="themes">
+        <div class="theme" data-theme="light"><span class="dot" style="background:#f4f6fb"></span>默认浅色</div>
+        <div class="theme" data-theme="dark"><span class="dot" style="background:#12151c"></span>深色模式</div>
+        <div class="theme" data-theme="green"><span class="dot" style="background:#eef5ee"></span>护眼绿</div>
+        <div class="theme" data-theme="cyber"><span class="dot" style="background:#0e0b1c"></span>赛博紫</div>
+        <div class="theme" data-theme="glass"><span class="dot" style="background:linear-gradient(135deg,#6a85b6,#8d7ab8)"></span>毛玻璃</div>
+      </div>
+    </section>
+
+    <section class="view" id="view-phrase">
+      <div class="card">
+        <h3>新增快捷短语</h3>
+        <div class="row"><input id="phraseInput" placeholder="输入常用短语，如：请帮我润色这段文字"></div>
+        <button class="btn" id="phraseAdd">添加</button>
+      </div>
+      <div class="list" id="phraseList"></div>
+    </section>
+
+    <section class="view" id="view-draft">
+      <div class="card">
+        <h3>暂存草稿</h3>
+        <textarea id="draftInput" placeholder="写一半的想法先存这里……"></textarea>
+        <button class="btn" id="draftAdd" style="margin-top:10px">暂存</button>
+      </div>
+      <div class="list" id="draftList"></div>
+    </section>
+
+    <section class="view" id="view-todo">
+      <div class="card">
+        <h3>新增待办</h3>
+        <div class="row"><input id="todoInput" placeholder="要做的事…"></div>
+        <button class="btn" id="todoAdd">添加</button>
+      </div>
+      <div class="list" id="todoList"></div>
+    </section>
+
+    <section class="view" id="view-signin">
+      <div class="hint">
+        每天两个动作：① 打开该账号的 <b>WorkBuddy 客户端</b>在「Buddy 加油站」签到 → ② 回来点一下卡片「签到」记录。<br>
+        想让每个账号都有独立客户端、<b>登录态各自保持、来回切换不掉线</b>？用配套的 <b>Buddy Desktop 桌面版</b>（buddy-desktop 目录），点账号卡片即打开该账号专属客户端。本工具不登录、不读取、不操作任何账号，也不存储密码或 Token。<br>
+        <b>完整做法见左侧「关于」页。</b>
+      </div>
+      <div class="card pending-card">
+        <h3>今日签到板 <span class="tag" id="siProgress">0 / 0 已签</span></h3>
+        <div class="sign-board" id="siBoard"></div>
+      </div>
+      <div class="grid" style="margin-bottom:14px">
+        <div class="stat"><b id="siTotal">0</b><span>账号总数</span></div>
+        <div class="stat"><b id="siDone">0</b><span>今日已签</span></div>
+        <div class="stat"><b id="siPending">0</b><span>今日待签</span></div>
+      </div>
+      <div class="card">
+        <h3>添加账号</h3>
+        <div class="row"><input id="siName" placeholder="账号名称，如：工作号 / 小号A"></div>
+        <div class="row"><input id="siPhone" placeholder="登录手机号（重登用，可只填后四位）"></div>
+        <div class="row"><input id="siNote" placeholder="其他备注（可选）"></div>
+        <button class="btn" id="siAdd">添加</button>
+      </div>
+      <div class="card">
+        <h3>账号记录与签到历史</h3>
+        <div class="list" id="siList"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-about">
+      <div class="card">
+        <h3>关于与隐私</h3>
+        <p>本工具为独立制作的轻量示例，借鉴 WorkDaddy / WorkDaddy 类增强面板的多标签与主题交互理念，与腾讯官方无关。<br><br>
+        签到管理仅做「提醒 + 手动打卡记录」：账号名称和签到日期由你自己录入，实际签到请照常在 WorkBuddy 客户端内手动完成。<br><br>
+        它不包含：账号登录态备份/注入、自动签到、绕过确认弹窗、防休眠或跨账号会话迁移等功能；不存储账号密码或 Token。所有数据仅存于本机浏览器，你可以导出或清除。</p>
+      </div>
+      <div class="card">
+        <h3>多账号签到与切换的正确做法（配套桌面版）</h3>
+        <p>签到功能（Buddy 加油站）<b>只有桌面客户端有</b>，网页版没有入口。好消息是：WorkBuddy 客户端<b>原生支持用环境变量指定独立的实例编号和数据目录</b>。配套桌面版（buddy-desktop 目录）据此给每个账号开一个独立客户端，登录态各自保存，来回切换都不掉线。</p>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><div>在桌面版「账号管理」把每个账号<b>记一次</b>（名称 + 可选手机号），以后不用再录。</div></div>
+          <div class="step"><span class="n">2</span><div>点某账号卡片的<b>「打开此账号」</b>——会启动该账号专属的官方客户端（独立实例编号、独立数据目录）。</div></div>
+          <div class="step"><span class="n">3</span><div>首次在该客户端<b>正常登录一次</b>（微信扫码或手机号 + 验证码），登录态就长期保持，下次打开直接在线。</div></div>
+          <div class="step"><span class="n">4</span><div>在「Buddy 加油站」完成签到，回来点卡片「签到」记录，连续天数和累计次数自动累计。</div></div>
+          <div class="step"><span class="n">5</span><div>换号直接点另一个账号的卡片——各客户端互相独立，登录态互不干扰，<b>不用退出重登、不用切微信号</b>。</div></div>
+        </div>
+        <p style="margin-top:12px">为什么不做到「全自动签到」：那需要模拟点击服务端接口、触碰平台规则和账号安全，本工具不做——签到全部由你在官方客户端里手动完成，程序只负责<b>分会话启动、记账和提醒</b>，不抓取 Cookie / Token、不注入登录态、不上传任何凭证。</p>
+        <p style="margin-top:16px"><b>这个纯网页看板的定位：</b></p>
+        <p style="margin-top:8px">· 轻量备用看板，做打卡记录和主题 / 短语 / 草稿 / 待办；浏览器不能启动本地客户端，"打开账号客户端"请用桌面版。</p>
+        <p style="margin-top:6px">· 手机号只作为备忘，可只记后四位；本工具不上传、不联网、不存储任何凭证。</p>
+      </div>
+      <div class="card">
+        <h3>数据管理</h3>
+        <div class="row" style="margin:0">
+          <button class="btn ghost" id="exportBtn">导出备份</button>
+          <button class="btn ghost" id="importBtn">导入备份</button>
+          <button class="btn danger" id="clearBtn">清空数据</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var KEY='buddy-panel-data-v1';
+  var data=load();
+  var titles={home:['概览','你的本地轻量工作台'],theme:['主题','挑一个顺眼的配色'],phrase:['快捷短语','常用语点一下即复制'],draft:['草稿箱','半成品先存这里'],todo:['待办','简单记录要做的事'],signin:['签到管理','官方客户端签到 · 手动打卡记录'],about:['关于','数据与隐私说明']};
+
+  function todayKey(){
+    var d=new Date();
+    return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  }
+  function streakOf(dates){
+    if(!dates||!dates.length)return 0;
+    var set={};dates.forEach(function(x){set[x]=1});
+    var n=0,d=new Date();
+    if(!set[todayKey()])d.setDate(d.getDate()-1); // 今天没签则从昨天起算
+    while(true){
+      var k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+      if(!set[k])break;
+      n++;d.setDate(d.getDate()-1);
+    }
+    return n;
+  }
+  function load(){
+    var empty={phrases:[],drafts:[],todos:[],accounts:[],theme:'light'};
+    try{
+      var d=JSON.parse(localStorage.getItem(KEY)||'{}');
+      return {phrases:d.phrases||[],drafts:d.drafts||[],todos:d.todos||[],accounts:d.accounts||[],theme:d.theme||'light'};
+    }catch(e){return empty}
+  }
+  function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+  function now(){return new Date().toLocaleString('zh-CN',{hour12:false})}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var toastTimer;
+  function toast(msg){
+    var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+    clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},1600);
+  }
+  function copy(text){
+    if(navigator.clipboard&&window.isSecureContext){
+      navigator.clipboard.writeText(text).then(function(){toast('已复制')})['catch'](function(){fallbackCopy(text)});
+    }else{fallbackCopy(text)}
+  }
+  function fallbackCopy(text){
+    var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('已复制')}catch(e){toast('复制失败')}
+    document.body.removeChild(ta);
+  }
+
+  function renderList(id,arr,withCheck){
+    var list=document.getElementById(id);list.innerHTML='';
+    if(!arr.length){list.innerHTML='<div class="empty">这里还空着</div>';return}
+    arr.forEach(function(item,i){
+      var el=document.createElement('div');
+      el.className='item'+(withCheck?(item.done?' todo done':' todo'):'');
+      var cb=withCheck?'<input type="checkbox" data-i="'+i+'"'+(item.done?' checked':'')+'>':'';
+      el.innerHTML=cb+'<div class="body"><div class="t">'+esc(item.text)+'</div><div class="meta">'+esc(item.time)+'</div></div>'+
+        '<div class="ops">'+(withCheck?'':'<button class="btn sm ghost" data-act="copy" data-i="'+i+'">复制</button>')+
+        '<button class="btn sm danger" data-act="del" data-i="'+i+'">删除</button></div>';
+      list.appendChild(el);
+    });
+  }
+  function renderAccounts(){
+    var tk=todayKey(),done=0;
+    var board=document.getElementById('siBoard');board.innerHTML='';
+    var list=document.getElementById('siList');list.innerHTML='';
+    if(!data.accounts.length){
+      board.innerHTML='<div class="empty" style="grid-column:1/-1">还没有账号，请在下方添加</div>';
+      list.innerHTML='<div class="empty">还没有账号</div>';
+    }else{
+      data.accounts.forEach(function(a,i){
+        var signed=(a.dates||[]).indexOf(tk)>=0;
+        if(signed)done++;
+        var phoneLine=a.phone?'<div class="acct-note">📱 '+esc(a.phone)+'</div>':'';
+        var card=document.createElement('div');card.className='sign-card '+(signed?'done':'pending');
+        card.innerHTML='<div class="nm">'+esc(a.name)+'</div>'+
+          '<div class="note">'+(phoneLine?'手机号 '+esc(a.phone):(a.note?esc(a.note):'&nbsp;'))+'</div>'+
+          '<button class="sign-btn" data-si="'+i+'">'+(signed?'✓ 已签到（点击撤销）':'签到')+'</button>'+
+          '<div class="streak-mini">连续 '+streakOf(a.dates)+' 天 · 累计 '+((a.dates||[]).length)+' 次</div>';
+        board.appendChild(card);
+
+        var el=document.createElement('div');el.className='item';
+        var badge=signed?'<span class="badge done">今日已签</span>':'<span class="badge pending">今日待签</span>';
+        el.innerHTML='<div class="body"><div class="acct-name">'+esc(a.name)+badge+'</div>'+
+          phoneLine+(a.note?'<div class="acct-note">'+esc(a.note)+'</div>':'')+
+          '<div class="streak">连续签到 '+streakOf(a.dates)+' 天 · 累计 '+((a.dates||[]).length)+' 次</div></div>'+
+          '<div class="ops">'+(a.phone?'<button class="btn sm ghost" data-copyphone="'+esc(a.phone)+'">复制号</button>':'')+'<button class="btn sm danger" data-sidel="'+i+'">删除</button></div>';
+        list.appendChild(el);
+      });
+    }
+    document.getElementById('siTotal').textContent=data.accounts.length;
+    document.getElementById('siDone').textContent=done;
+    document.getElementById('siPending').textContent=data.accounts.length-done;
+    document.getElementById('siProgress').textContent=done+' / '+data.accounts.length+' 已签';
+    document.getElementById('statSignin').textContent=data.accounts.length-done;
+  }
+  function renderAll(){
+    renderList('phraseList',data.phrases,false);
+    renderList('draftList',data.drafts,false);
+    renderList('todoList',data.todos,true);
+    renderAccounts();
+    document.getElementById('statPhrase').textContent=data.phrases.length;
+    document.getElementById('statDraft').textContent=data.drafts.length;
+    document.getElementById('statTodo').textContent=data.todos.filter(function(t){return !t.done}).length;
+  }
+  function applyTheme(){document.documentElement.setAttribute('data-theme',data.theme)}
+
+  // 主题
+  function syncThemes(){
+    document.querySelectorAll('.theme').forEach(function(t){t.classList.toggle('active',t.dataset.theme===data.theme)});
+  }
+  document.querySelectorAll('.theme').forEach(function(t){
+    t.addEventListener('click',function(){data.theme=t.dataset.theme;applyTheme();save();syncThemes();toast('主题已切换')});
+  });
+  applyTheme();syncThemes();
+
+  // 导航
+  document.querySelectorAll('.nav button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var v=b.dataset.view;
+      document.querySelectorAll('.nav button').forEach(function(x){x.classList.toggle('active',x===b)});
+      document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('active',x.id==='view-'+v)});
+      document.getElementById('viewTitle').textContent=titles[v][0];
+      document.getElementById('viewSub').textContent=titles[v][1];
+    });
+  });
+
+  // 新增
+  function addPhrase(){
+    var el=document.getElementById('phraseInput'),v=el.value.trim();
+    if(!v){toast('请输入内容');return}
+    data.phrases.unshift({text:v,time:now()});el.value='';save();renderAll();toast('已添加');
+  }
+  document.getElementById('phraseAdd').addEventListener('click',addPhrase);
+  document.getElementById('phraseInput').addEventListener('keydown',function(e){if(e.key==='Enter')addPhrase()});
+
+  document.getElementById('draftAdd').addEventListener('click',function(){
+    var el=document.getElementById('draftInput'),v=el.value.trim();
+    if(!v){toast('请输入内容');return}
+    data.drafts.unshift({text:v,time:now()});el.value='';save();renderAll();toast('已暂存');
+  });
+
+  function addTodo(){
+    var el=document.getElementById('todoInput'),v=el.value.trim();
+    if(!v){toast('请输入内容');return}
+    data.todos.unshift({text:v,done:false,time:now()});el.value='';save();renderAll();
+  }
+  document.getElementById('todoAdd').addEventListener('click',addTodo);
+  document.getElementById('todoInput').addEventListener('keydown',function(e){if(e.key==='Enter')addTodo()});
+
+  // 签到：添加账号
+  function addAccount(){
+    var el=document.getElementById('siName'),v=el.value.trim();
+    if(!v){toast('请输入账号名称');return}
+    data.accounts.push({name:v,phone:document.getElementById('siPhone').value.trim(),note:document.getElementById('siNote').value.trim(),dates:[]});
+    el.value='';document.getElementById('siPhone').value='';document.getElementById('siNote').value='';save();renderAll();toast('账号已添加');
+  }
+  document.getElementById('siAdd').addEventListener('click',addAccount);
+  document.getElementById('siName').addEventListener('keydown',function(e){if(e.key==='Enter')addAccount()});
+  document.getElementById('siPhone').addEventListener('keydown',function(e){if(e.key==='Enter')addAccount()});
+  document.getElementById('siNote').addEventListener('keydown',function(e){if(e.key==='Enter')addAccount()});
+
+  // 签到：标记 / 取消 / 删除
+  document.addEventListener('click',function(e){
+    var signBtn=e.target.closest('button[data-si]');
+    if(signBtn){
+      var a=data.accounts[+signBtn.dataset.si];if(!a)return;
+      a.dates=a.dates||[];var tk=todayKey(),idx=a.dates.indexOf(tk);
+      if(idx>=0){a.dates.splice(idx,1);toast('已取消今日标记')}
+      else{a.dates.push(tk);toast('已标记今日签到')}
+      save();renderAll();return;
+    }
+    var delBtn=e.target.closest('button[data-sidel]');
+    if(delBtn){
+      if(confirm('确定删除这个账号及其签到记录吗？')){
+        data.accounts.splice(+delBtn.dataset.sidel,1);save();renderAll();toast('已删除');
+      }
+      return;
+    }
+    var cpBtn=e.target.closest('button[data-copyphone]');
+    if(cpBtn){copy(cpBtn.dataset.copyphone);return}
+  });
+
+  // 列表交互
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-act]');if(!b)return;
+    var i=+b.dataset.i,act=b.dataset.act,sec=b.closest('.view').id;
+    var key=sec==='view-phrase'?'phrases':sec==='view-draft'?'drafts':'todos';
+    if(act==='copy')copy(data[key][i].text);
+    if(act==='del'){data[key].splice(i,1);save();renderAll();toast('已删除')}
+  });
+  document.addEventListener('change',function(e){
+    var c=e.target.closest('input[type=checkbox][data-i]');if(!c)return;
+    data.todos[+c.dataset.i].done=c.checked;save();renderAll();
+  });
+
+  // 数据管理
+  document.getElementById('exportBtn').addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='buddy-panel-backup.json';a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1000);toast('已导出');
+  });
+  document.getElementById('importBtn').addEventListener('click',function(){document.getElementById('importFile').click()});
+  document.getElementById('importFile').addEventListener('change',function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var d=JSON.parse(r.result);
+        data={phrases:d.phrases||[],drafts:d.drafts||[],todos:d.todos||[],accounts:d.accounts||[],theme:d.theme||'light'};
+        applyTheme();syncThemes();save();renderAll();toast('导入成功');
+      }catch(err){toast('文件格式不正确')}
+    };
+    r.readAsText(f);e.target.value='';
+  });
+  document.getElementById('clearBtn').addEventListener('click',function(){
+    if(confirm('确定清空所有本地数据吗？此操作不可撤销。')){
+      data={phrases:[],drafts:[],todos:[],accounts:[],theme:data.theme};save();renderAll();toast('已清空');
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

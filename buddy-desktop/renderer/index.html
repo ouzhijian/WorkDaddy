@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buddy Desktop · 多账号签到控制台</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --panel:#ffffff; --panel-2:#f8f9fd; --text:#1f2733; --muted:#6b7280;
+    --line:#e5e8ef; --accent:#4f6ef7; --accent-2:#eef1ff; --danger:#e05260; --ok:#2fa36b;
+    --shadow:0 10px 40px rgba(31,39,51,.12); --radius:14px;
+  }
+  html[data-theme="dark"]{
+    --bg:#12151c; --panel:#1c212b; --panel-2:#232936; --text:#e8ecf4; --muted:#98a2b3;
+    --line:#2c3341; --accent:#7b93ff; --accent-2:#26304d; --danger:#f06a78; --ok:#4ec390;
+  }
+  html[data-theme="green"]{
+    --bg:#eef5ee; --panel:#fbfffb; --panel-2:#f1f8f1; --text:#21301f; --muted:#637562;
+    --line:#d5e6d3; --accent:#2f8f5b; --accent-2:#e3f3e8; --danger:#d9534f; --ok:#2f8f5b;
+  }
+  html[data-theme="cyber"]{
+    --bg:#0e0b1c; --panel:#1a1430; --panel-2:#231a40; --text:#ede8ff; --muted:#a99ecb;
+    --line:#372b5e; --accent:#b06bff; --accent-2:#2d2052; --danger:#ff6ba6; --ok:#49d0a0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; padding:22px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700}
+  .brand .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:17px}
+  .brand .ver{font-size:11px;color:var(--muted);font-weight:400;margin-left:4px}
+  .launch-btn{border:0;border-radius:10px;padding:10px 18px;cursor:pointer;font-size:13px;font-weight:700;background:var(--ok);color:#fff;box-shadow:0 4px 14px rgba(47,163,107,.28)}
+  .launch-btn:hover{opacity:.9;transform:translateY(-1px)}
+  .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;flex-wrap:wrap}
+  .tabs button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:7px;cursor:pointer;font-size:13px}
+  .tabs button.active{background:var(--accent);color:#fff;font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;min-height:520px}
+  .view{display:none}
+  .view.active{display:block;animation:fade .2s}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:12px;margin-bottom:18px}
+  .card{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h3{margin:0 0 8px;font-size:14px}
+  .card p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+  .hint{font-size:12px;color:var(--muted);line-height:1.8;background:var(--accent-2);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+  .hint b{color:var(--text)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .stat b{font-size:26px;display:block;color:var(--accent)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .tag{display:inline-block;background:var(--accent-2);color:var(--accent);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;margin-left:6px;vertical-align:middle}
+  .sign-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .sign-card{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:15px;transition:.15s}
+  .sign-card.pending{border-color:#e8912d}
+  .sign-card.done{opacity:.7}
+  .sign-card .nm{font-weight:600;font-size:14px;margin-bottom:2px;word-break:break-all}
+  .sign-card .note{font-size:11px;color:var(--muted);margin-bottom:6px;min-height:14px}
+  .bind{font-size:11px;margin-bottom:11px}
+  .bind.ok{color:var(--ok)}
+  .bind.warn{color:#e8912d}
+  .cardops{display:flex;gap:7px;flex-wrap:wrap}
+  .btn{border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:12.5px;background:var(--accent);color:#fff;font-weight:600;transition:.15s;white-space:nowrap}
+  .btn:hover{opacity:.87}
+  .btn.ghost{background:var(--accent-2);color:var(--accent)}
+  .btn.ok{background:var(--ok)}
+  .btn.sm{padding:7px 10px;font-size:12px}
+  .btn.danger{background:transparent;color:var(--danger)}
+  .btn.open{background:var(--panel);color:var(--accent);border:1px solid var(--accent)}
+  .streak-mini{font-size:11px;color:var(--muted);margin-top:10px}
+  .row{display:flex;gap:8px;margin-bottom:10px}
+  input,textarea{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;outline:none}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  .list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .item{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .item .body{flex:1;min-width:0}
+  .item .t{font-size:13px;word-break:break-word;line-height:1.6}
+  .item .meta{font-size:11px;color:var(--muted);margin-top:5px}
+  .item .ops{display:flex;gap:6px;flex-shrink:0}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 10px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:600;margin-left:6px}
+  .badge.pending{background:rgba(232,145,45,.16);color:#c26a10}
+  .badge.done{background:rgba(47,163,107,.16);color:var(--ok)}
+  .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .theme{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel-2);display:flex;align-items:center;gap:10px;font-size:13px}
+  .theme.active{border-color:var(--accent)}
+  .dot{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+  .steps{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  .step{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);line-height:1.7}
+  .step .n{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+  .step b{color:var(--text)}
+  .pathbox{display:flex;gap:8px;align-items:center}
+  .pathbox input{flex:1;min-width:0;font-family:Consolas,Monaco,monospace;font-size:12px}
+  .pathbox .btn{flex:0 0 auto}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--panel);padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><span class="logo">B</span><span>Buddy Desktop <span class="ver">多账号控制台</span></span></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="launch-btn" id="launchBtn">▶ 打开/切换第 1 个账号</button>
+      <div class="tabs" id="tabs">
+        <button data-view="signin" class="active">签到看板</button>
+        <button data-view="accounts">账号管理</button>
+        <button data-view="theme">主题</button>
+        <button data-view="about">关于</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <!-- 签到看板 -->
+    <section class="view active" id="view-signin">
+      <h1>今日签到看板</h1>
+      <div class="sub">每个账号对应一个独立的官方客户端窗口。点卡片：窗口已开就切过去，没开才启动，不会重复多开。</div>
+      <div class="hint">
+        首次绑定：点某账号卡片的<b>「打开此账号」</b>→ 在这个专属窗口里<b>用该账号登录一次</b>→ 卡片显示「已绑定」即完成。<br>
+        日常使用：点卡片直接切到该账号已登录的窗口 → 在「Buddy 加油站」签到 → 回来点「标记签到」。换号直接点另一张卡片，不用退出重登。<br>
+        如果两个卡片显示<b>同一个绑定编号</b>，说明其中一个绑错了：在对应窗口退出登录，改用正确账号登录，再点「刷新绑定」（必要时先点「解绑」）。<br>
+        本程序只读取官方自建的身份目录名用于核对，<b>不读取、不存储任何账号凭证</b>。
+      </div>
+      <div class="grid">
+        <div class="stat"><b id="stTotal">0</b><span>账号总数</span></div>
+        <div class="stat"><b id="stDone">0</b><span>今日已签</span></div>
+        <div class="stat"><b id="stPending">0</b><span>今日待签</span></div>
+      </div>
+      <div class="card">
+        <h3>账号卡片 <span class="tag" id="siProgress">0 / 0 已签</span></h3>
+        <div class="sign-board" id="board"></div>
+      </div>
+    </section>
+
+    <!-- 账号管理 -->
+    <section class="view" id="view-accounts">
+      <h1>账号管理</h1>
+      <div class="sub">账号只在这里记一次，手机号用于重登收验证码（可只填后四位）。添加后会立刻打开该账号的专属客户端，请当场登录一次，之后就不用再登了。</div>
+      <div class="card">
+        <h3>添加账号</h3>
+        <div class="row"><input id="acName" placeholder="账号名称，如：工作号 / 小号A"></div>
+        <div class="row"><input id="acPhone" placeholder="登录手机号（重登用，可只填后四位）"></div>
+        <div class="row"><input id="acNote" placeholder="其他备注（可选）"></div>
+        <button class="btn" id="acAdd">添加</button>
+      </div>
+      <div class="card">
+        <h3>全部账号</h3>
+        <div class="list" id="acList"></div>
+      </div>
+    </section>
+
+    <!-- 主题 -->
+    <section class="view" id="view-theme">
+      <h1>主题</h1>
+      <div class="sub">选一个顺眼的配色，自动保存。</div>
+      <div class="themes">
+        <div class="theme" data-theme="light"><span class="dot" style="background:#f4f6fb"></span>默认浅色</div>
+        <div class="theme" data-theme="dark"><span class="dot" style="background:#12151c"></span>深色模式</div>
+        <div class="theme" data-theme="green"><span class="dot" style="background:#eef5ee"></span>护眼绿</div>
+        <div class="theme" data-theme="cyber"><span class="dot" style="background:#0e0b1c"></span>赛博紫</div>
+      </div>
+    </section>
+
+    <!-- 关于 -->
+    <section class="view" id="view-about">
+      <h1>关于与隐私</h1>
+      <div class="sub">数据只存本机，不上传、不联网、不碰凭证。</div>
+      <div class="card">
+        <h3>工作原理（合规边界）</h3>
+        <p>
+          本程序是一个<b>本地控制台</b>：记录账号清单、每日打卡和连续天数，并用官方客户端<b>原生支持的多实例机制</b>，为每个账号启动一个独立客户端。<br><br>
+          每个账号使用独立的实例编号、数据目录、配置目录和 <b>USERPROFILE</b>。这点很关键：官方把登录态存在用户目录下的 <b>CodeBuddyExtension/auth</b>，不按 --user-data-dir 隔离，所以必须给每个账号独立的用户目录才能真正分开登录态。点卡片时：<b>窗口已开则聚焦，没开才启动</b>，不再重复多开。每个号<b>首次正常登录一次</b>，之后长期保持。<br><br>
+          程序只读取官方客户端自己生成的<b>身份目录名</b>（形如 user-xxxx-personal）来核对账号是否绑对窗口，<b>不抓取 Cookie / Token、不注入登录态、不自动签到、不模拟点击、不读取官方页面内容</b>。实际签到全部由你在官方客户端里手动完成。与腾讯官方无关。
+        </p>
+      </div>
+      <div class="card">
+        <h3>客户端路径</h3>
+        <p style="margin-bottom:10px">通常会自动探测到。若按钮提示找不到客户端，可在这里手动指定 WorkBuddy.exe 的完整路径。</p>
+        <div class="pathbox">
+          <input id="clientPath" placeholder="自动探测中…">
+          <button class="btn ghost sm" id="pathSave">保存</button>
+          <button class="btn ghost sm" id="pathReset">自动探测</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>数据管理</h3>
+        <div class="row" style="margin:0">
+          <button class="btn ghost" id="exportBtn">导出备份</button>
+          <button class="btn ghost" id="importBtn">导入备份</button>
+          <button class="btn danger" id="clearBtn">清空数据</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="renderer.js"></script>
+</body>
+</html>

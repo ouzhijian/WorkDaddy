@@ -1,0 +1,16 @@
+{
+  "name": "buddy-desktop",
+  "version": "1.0.0",
+  "description": "多账号 WorkBuddy 签到管理控制台（Electron）",
+  "main": "main.js",
+  "scripts": {
+    "sync": "node sync-portable.js",
+    "prestart": "npm run sync",
+    "start": "electron ."
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
