@@ -48,14 +48,14 @@ WorkDaddy/
 源码运行（需要 Node.js 与本地已安装的 Electron 依赖）：
 
 ```bat
-cd /d i:\workspace\project\WorkDaddy\buddy-desktop
+...\WorkDaddy\buddy-desktop
 npm start
 ```
 
 日常使用直接双击：
 
 ```text
-i:\workspace\project\WorkDaddy\BuddyDesktop-portable\BuddyDesktop.exe
+...\WorkDaddy\BuddyDesktop-portable\BuddyDesktop.exe
 ```
 
 建议发送快捷方式到桌面。`BuddyDesktop-portable` 目录需整体保留，exe 依赖同目录下的 DLL 与 `resources`。
@@ -63,13 +63,13 @@ i:\workspace\project\WorkDaddy\BuddyDesktop-portable\BuddyDesktop.exe
 `npm start` 会自动先把源码同步到便携版，再启动源码版，所以每次改完代码执行一次即可同时更新两边。也可以只同步不启动：
 
 ```bat
-cd /d i:\workspace\project\WorkDaddy\buddy-desktop
+c...\WorkDaddy\buddy-desktop
 npm run sync
 ```
 
 ## 数据与存储
 
-- 账号、签到记录、主题、客户端路径：`C:\Users\ouzhi\AppData\Roaming\buddy-desktop\buddy-accounts.json`
+- 账号、签到记录、主题、客户端路径：`...\AppData\Roaming\buddy-desktop\buddy-accounts.json`
 - 每个账号的官方客户端隔离目录：`...\AppData\Roaming\buddy-desktop\profiles\<账号ID>\`
 - 登录凭证由官方客户端各自保管，本项目不读取其内容。
 
