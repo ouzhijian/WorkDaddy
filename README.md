@@ -79,5 +79,4 @@ npm run sync
 - 窗口聚焦目前按 Windows 进程实现，非 Windows 平台只保留启动逻辑。
 - 登录身份核对基于官方目录命名规则，若官方改变存储结构需要同步调整。
 
-- <img width="1484" height="920" alt="image" src="https://github.com/user-attachments/assets/20cfa048-5142-493f-b7b4-e7929d82e303" />
-
+![输入图片说明](image.png)
