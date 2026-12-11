@@ -78,3 +78,6 @@ npm run sync
 - 每个账号仍需在专属窗口里正常登录一次；官方从不同时保存多个账号的登录态，这一步无法省略。
 - 窗口聚焦目前按 Windows 进程实现，非 Windows 平台只保留启动逻辑。
 - 登录身份核对基于官方目录命名规则，若官方改变存储结构需要同步调整。
+
+- <img width="1484" height="920" alt="image" src="https://github.com/user-attachments/assets/20cfa048-5142-493f-b7b4-e7929d82e303" />
+
