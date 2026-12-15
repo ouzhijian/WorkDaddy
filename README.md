@@ -60,6 +60,10 @@ npm start
 
 建议发送快捷方式到桌面。`BuddyDesktop-portable` 目录需整体保留，exe 依赖同目录下的 DLL 与 `resources`。
 
+双击 `BuddyDesktop.exe` 时会弹一次 UAC，控制台以管理员权限启动（用 `--buddy-elevated` 避免循环提权）。之后点「打开此账号」会直接启动对应 WorkBuddy 并继承管理员权限，不再弹 UAC；已打开的窗口只做聚焦。
+
+便携版目录里另附 `以管理员身份启动.vbs`，与直接双击 exe 效果相同，可作为桌面快捷方式的替代入口。
+
 `npm start` 会自动先把源码同步到便携版，再启动源码版，所以每次改完代码执行一次即可同时更新两边。也可以只同步不启动：
 
 ```bat

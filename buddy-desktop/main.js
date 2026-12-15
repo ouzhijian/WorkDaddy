@@ -6,7 +6,15 @@ const cp = require('child_process');
 
 const DATA_FILE = path.join(app.getPath('userData'), 'buddy-accounts.json');
 const PROFILES_DIR = path.join(app.getPath('userData'), 'profiles');
+const DEBUG_LOG = path.join(app.getPath('userData'), 'launch-debug.log');
 let consoleWindow = null;
+const alreadyElevated = process.argv.includes('--buddy-elevated');
+
+function debugLog(msg) {
+  try {
+    fs.appendFileSync(DEBUG_LOG, new Date().toISOString() + ' ' + msg + '\n');
+  } catch (e) { /* ignore */ }
+}
 
 function loadData() {
   try {
@@ -121,6 +129,65 @@ function focusPid(pid) {
   }
 }
 
+function psQuote(v) {
+  return "'" + String(v).replace(/'/g, "''") + "'";
+}
+
+function isRunningAsAdmin() {
+  if (process.platform !== 'win32') return true;
+  try {
+    cp.execFileSync('net', ['session'], { stdio: 'ignore', timeout: 3000 });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// 以管理员权限启动官方客户端。
+// 关键：必须先把 PowerShell 自身提权，再在“已提权的 PowerShell”里设置隔离变量并启动 WorkBuddy。
+// 如果只在普通 PowerShell 里设变量再对 exe 用 -Verb RunAs，UAC 提权后变量不会继承，
+// 会导致所有账号退回同一个全局登录态，且被单实例锁合成一个窗口。
+function launchWorkBuddyElevated(exe, env, args) {
+  const inner = [
+    '$env:ELECTRON_RUN_AS_NODE=$null',
+    '$env:HTTPS_PROXY=$null',
+    '$env:https_proxy=$null',
+    '$env:HTTP_PROXY=$null',
+    '$env:http_proxy=$null',
+  ];
+  const custom = [
+    'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA',
+    'WORKBUDDY_INSTANCE_NUMBER', 'WORKBUDDY_USER_DATA_DIR', 'WORKBUDDY_CONFIG_DIR',
+  ];
+  for (const k of custom) {
+    if (env[k] !== undefined) inner.push('$env:' + k + '=' + psQuote(env[k]));
+  }
+  inner.push('Start-Process -FilePath ' + psQuote(exe) +
+    ' -ArgumentList @(' + args.map(psQuote).join(',') + ') -PassThru | Out-Null');
+
+  const innerScript = inner.join('; ');
+  const encoded = Buffer.from(innerScript, 'utf16le').toString('base64');
+  const outer = 'Start-Process -FilePath ' + psQuote('powershell.exe') +
+    ' -ArgumentList @(\'-NoProfile\',\'-NonInteractive\',\'-EncodedCommand\',' + psQuote(encoded) +
+    ') -Verb RunAs -PassThru | Out-Null';
+
+  debugLog('elevate inner: ' + innerScript);
+  debugLog('elevate outer: ' + outer);
+  try {
+    const out = cp.execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', outer], {
+      encoding: 'utf8',
+      timeout: 30000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    debugLog('elevate ok: ' + String(out).trim());
+    return { ok: true };
+  } catch (e) {
+    const err = String((e.stderr || e.stdout || e.message || '')).trim();
+    debugLog('elevate failed: ' + err);
+    return { ok: false, msg: err };
+  }
+}
+
 // 点账号卡片：已经打开就切到那个窗口；没打开才启动该账号专属的官方客户端实例。
 // 登录态仍由官方客户端保存在自己的目录里；本程序不读取、不注入任何凭证。
 function launchAccount(id, name) {
@@ -163,15 +230,23 @@ function launchAccount(id, name) {
     childEnv.WORKBUDDY_USER_DATA_DIR = userDataDir;
     childEnv.WORKBUDDY_CONFIG_DIR = configDir;
 
-    const child = cp.spawn(exe, [
+    const args = [
       '--user-data-dir=' + userDataDir,
       '--buddy-account=' + key,
-    ], {
-      env: childEnv,
-      detached: true,
-      stdio: 'ignore',
-    });
-    child.unref();
+    ];
+    if (process.platform === 'win32' && !alreadyElevated && !isRunningAsAdmin()) {
+      const r = launchWorkBuddyElevated(exe, childEnv, args);
+      debugLog('launch-account ' + id + ' elevated=' + JSON.stringify(r));
+      if (!r.ok) return { ok: false, msg: '管理员启动失败：' + r.msg };
+    } else {
+      debugLog('launch-account ' + id + ' direct spawn exe=' + exe);
+      const child = cp.spawn(exe, args, {
+        env: childEnv,
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+    }
     return { ok: true, reused: false, path: exe, profile: profileDir, uid: readBoundUid(id) };
   } catch (e) {
     return { ok: false, msg: '启动失败：' + e.message };
@@ -196,28 +271,74 @@ function createConsoleWindow() {
   consoleWindow.on('closed', () => { consoleWindow = null; });
 }
 
-app.whenReady().then(() => {
-  createConsoleWindow();
+// 双击 exe 直接请求管理员权限：先提权 PowerShell，再由它启动管理员版控制台。
+// --buddy-elevated 用于避免循环提权；提权后打开账号直接继承权限，不再弹 UAC。
+function relaunchSelfAsAdmin() {
+  const isElectronCli = path.basename(process.execPath).toLowerCase() === 'electron.exe';
+  const args = isElectronCli ? [__dirname, '--buddy-elevated'] : ['--buddy-elevated'];
+  const cwd = isElectronCli ? __dirname : path.dirname(process.execPath);
+  let outer;
+  if (isElectronCli) {
+    // npm start 场景：需要清 ELECTRON_RUN_AS_NODE 并带上 app 路径，先提权 PowerShell
+    const inner = [
+      '$env:ELECTRON_RUN_AS_NODE=$null',
+      '$env:HTTPS_PROXY=$null',
+      '$env:https_proxy=$null',
+      '$env:HTTP_PROXY=$null',
+      '$env:http_proxy=$null',
+      'Start-Process -FilePath ' + psQuote(process.execPath) +
+        ' -WorkingDirectory ' + psQuote(cwd) +
+        ' -ArgumentList @(' + args.map(psQuote).join(',') + ') -PassThru | Out-Null',
+    ];
+    const encoded = Buffer.from(inner.join('; '), 'utf16le').toString('base64');
+    outer = 'Start-Process -FilePath ' + psQuote('powershell.exe') +
+      ' -ArgumentList @(\'-NoProfile\',\'-NonInteractive\',\'-EncodedCommand\',' + psQuote(encoded) +
+      ') -Verb RunAs -PassThru | Out-Null';
+  } else {
+    // 便携版 exe：直接对 exe 发起 runas，UAC 提示显示 BuddyDesktop.exe，与右键一致
+    outer = 'Start-Process -FilePath ' + psQuote(process.execPath) +
+      ' -WorkingDirectory ' + psQuote(cwd) +
+      ' -ArgumentList @(' + args.map(psQuote).join(',') + ') -Verb RunAs -PassThru | Out-Null';
+  }
+  debugLog('self-elevate: ' + outer);
+  try {
+    cp.execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', outer], {
+      encoding: 'utf8',
+      timeout: 30000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (e) {
+    debugLog('self-elevate failed: ' + String((e.stderr || e.message || '')).trim());
+  }
+}
 
-  ipcMain.handle('get-data', () => loadData());
-  ipcMain.handle('save-data', (_e, data) => { saveData(data); return true; });
-  ipcMain.handle('get-client-path', () => {
-    const d = loadData();
-    return d.clientPath || findWorkBuddyExe();
-  });
-  ipcMain.handle('set-client-path', (_e, p) => {
-    const d = loadData();
-    d.clientPath = (p || '').trim();
-    saveData(d);
-    return d.clientPath || findWorkBuddyExe();
-  });
-  ipcMain.handle('launch-account', (_e, id, name) => launchAccount(id, name));
-  ipcMain.handle('get-binding', (_e, id) => readBoundUid(id));
+if (process.platform === 'win32' && !alreadyElevated && !isRunningAsAdmin()) {
+  relaunchSelfAsAdmin();
+  app.quit();
+} else {
+  app.whenReady().then(() => {
+    createConsoleWindow();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createConsoleWindow();
+    ipcMain.handle('get-data', () => loadData());
+    ipcMain.handle('save-data', (_e, data) => { saveData(data); return true; });
+    ipcMain.handle('get-client-path', () => {
+      const d = loadData();
+      return d.clientPath || findWorkBuddyExe();
+    });
+    ipcMain.handle('set-client-path', (_e, p) => {
+      const d = loadData();
+      d.clientPath = (p || '').trim();
+      saveData(d);
+      return d.clientPath || findWorkBuddyExe();
+    });
+    ipcMain.handle('launch-account', (_e, id, name) => launchAccount(id, name));
+    ipcMain.handle('get-binding', (_e, id) => readBoundUid(id));
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createConsoleWindow();
+    });
   });
-});
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

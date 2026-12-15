@@ -76,7 +76,7 @@
       if (r && r.ok) {
         if (r.uid) applyBinding(id, r.uid, false);
         if (r.reused) toast('已切到【' + name + '】的客户端窗口');
-        else toast('【' + name + '】已启动 · 首次请在这个窗口登录该账号');
+        else toast('【' + name + '】已启动（管理员权限）· 首次请在这个窗口登录该账号');
         pollBinding(id, 20);
       } else {
         toast((r && r.msg) || '启动失败，请到「关于」页检查客户端路径');
